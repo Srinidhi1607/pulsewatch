@@ -1,0 +1,3 @@
+import {database,mutationAllowed} from '../../../lib/store';
+export async function PATCH(r:Request){if(!mutationAllowed(r))return Response.json({error:'Origin not allowed'},{status:403});try{let body:any;try{body=await r.json()}catch{return Response.json({error:'Invalid JSON'},{status:400})}if(typeof body?.id!=='string'||!['acknowledged','resolved'].includes(body.status))return Response.json({error:'Invalid update'},{status:400});const result=await database().prepare("UPDATE incidents SET status=? WHERE id=? AND status != 'resolved'").bind(body.status,body.id).run();return Response.json({updated:result.meta.changes})}catch(e){console.error(e);return Response.json({error:'Storage unavailable'},{status:503})}}
+

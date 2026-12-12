@@ -1,0 +1,14 @@
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const db=new DatabaseSync(':memory:');db.exec(readFileSync('drizzle/0000_mixed_hex.sql','utf8'));
+const insert=db.prepare('INSERT OR IGNORE INTO incidents VALUES (?,?,?,?,?,?)');
+assert.equal(insert.run('i1','api','error','open','spike',1).changes,1);
+assert.equal(insert.run('i2','api','error','open','spike',2).changes,0);
+db.prepare("UPDATE incidents SET status='resolved' WHERE id='i1'").run();
+assert.equal(insert.run('i3','api','error','open','spike',3).changes,1);
+const e=db.prepare('INSERT OR IGNORE INTO events VALUES (?,?,?,?,?,?,?)');
+assert.equal(e.run('e1','api','GET','/v1',200,100,1).changes,1);
+assert.equal(e.run('e1','api','GET','/v1',200,100,1).changes,0);
+assert.match(JSON.stringify(db.prepare('EXPLAIN QUERY PLAN SELECT * FROM events WHERE created >= ?').all(0)),/events_created/);
+console.log('SQLite migration, event deduplication, active-incident uniqueness, reopening and time index: PASS');
